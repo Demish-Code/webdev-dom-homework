@@ -2,6 +2,14 @@ import { comments } from "./comments.js";
 import { renderComments } from "./renderComments.js";
 import { postCommentApi } from "./api.js";
 
+function delay(interval = 300) {
+  return new Promise(function (resolve) {
+    setTimeout(function () {
+      resolve();
+    }, interval);
+  });
+}
+
 export function initLikeListeners() {
   const likeButtonElements = document.querySelectorAll(".like-button");
 
@@ -10,16 +18,27 @@ export function initLikeListeners() {
       event.stopPropagation();
 
       const index = likeButtonElement.dataset.index;
+      const comment = comments[index];
 
-      if (comments[index].isLiked) {
-        comments[index].likes -= 1;
-        comments[index].isLiked = false;
-      } else {
-        comments[index].likes += 1;
-        comments[index].isLiked = true;
+      if (comment.isLikeLoading) {
+        return;
       }
 
+      comment.isLikeLoading = true;
       renderComments();
+
+      delay(2000).then(function () {
+        if (comment.isLiked) {
+          comment.likes -= 1;
+          comment.isLiked = false;
+        } else {
+          comment.likes += 1;
+          comment.isLiked = true;
+        }
+
+        comment.isLikeLoading = false;
+        renderComments();
+      });
     });
   }
 }
@@ -39,6 +58,8 @@ export function initCommentReplyListeners() {
 }
 
 export function initFormListeners(fetchAndRenderComments) {
+  const formElement = document.querySelector(".add-form");
+  const formLoadingElement = document.querySelector(".form-loading");
   const nameInputElement = document.querySelector(".add-form-name");
   const commentInputElement = document.querySelector(".add-form-text");
   const addButtonElement = document.querySelector(".add-form-button");
@@ -59,12 +80,20 @@ export function initFormListeners(fetchAndRenderComments) {
       return;
     }
 
-    postCommentApi(trimmedName, trimmedComment).then(function () {
-      fetchAndRenderComments();
+    formElement.style.display = "none";
+    formLoadingElement.style.display = "block";
 
-      nameInputElement.value = "";
-      commentInputElement.value = "";
-    });
+    postCommentApi(trimmedName, trimmedComment)
+      .then(function () {
+        return fetchAndRenderComments();
+      })
+      .then(function () {
+        formElement.style.display = "flex";
+        formLoadingElement.style.display = "none";
+
+        nameInputElement.value = "";
+        commentInputElement.value = "";
+      });
   }
 
   function handleNameInput() {
