@@ -1,16 +1,11 @@
 import { getCommentsApi } from "./api.js";
 import { setComments } from "./comments.js";
 import { renderComments } from "./renderComments.js";
-import { initFormListeners } from "./listeners.js";
+import { initUserFromLocalStorage } from "./user.js";
 
 export function fetchAndRenderComments() {
   return getCommentsApi()
     .then(function (responseData) {
-      const commentsLoadingElement = document.querySelector(".comments-loading");
-      if (commentsLoadingElement) {
-        commentsLoadingElement.style.display = "none";
-      }
-
       const appComments = responseData.comments.map(function (comment) {
         return {
           name: comment.author.name,
@@ -23,7 +18,7 @@ export function fetchAndRenderComments() {
       });
 
       setComments(appComments);
-      renderComments();
+      renderComments(fetchAndRenderComments, false);
     })
     .catch(function (error) {
       if (error.message === "Сервер сломался") {
@@ -34,5 +29,6 @@ export function fetchAndRenderComments() {
     });
 }
 
+initUserFromLocalStorage();
+renderComments(fetchAndRenderComments, true);
 fetchAndRenderComments();
-initFormListeners(fetchAndRenderComments);
