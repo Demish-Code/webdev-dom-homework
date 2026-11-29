@@ -4,7 +4,12 @@ import { renderComments } from "./renderComments.js";
 import { initFormListeners } from "./listeners.js";
 
 export function fetchAndRenderComments() {
-  getCommentsApi().then(function (responseData) {
+  return getCommentsApi().then(function (responseData) {
+    const commentsLoadingElement = document.querySelector(".comments-loading");
+    if (commentsLoadingElement) {
+      commentsLoadingElement.style.display = "none";
+    }
+
     const appComments = responseData.comments.map(function (comment) {
       return {
         name: comment.author.name,
@@ -12,6 +17,7 @@ export function fetchAndRenderComments() {
         text: comment.text,
         likes: comment.likes,
         isLiked: false,
+        isLikeLoading: false,
       };
     });
 
