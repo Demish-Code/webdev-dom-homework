@@ -93,6 +93,21 @@ export function initFormListeners(fetchAndRenderComments) {
 
         nameInputElement.value = "";
         commentInputElement.value = "";
+      })
+      .catch(function (error) {
+        if (error.message === "Сервер сломался") {
+          addComment();
+          return;
+        }
+
+        formElement.style.display = "flex";
+        formLoadingElement.style.display = "none";
+
+        if (error.message === "Неверный запрос") {
+          alert("Имя и комментарий должны быть не короче 3 символов");
+        } else {
+          alert("Кажется, у вас сломался интернет, попробуйте позже");
+        }
       });
   }
 
