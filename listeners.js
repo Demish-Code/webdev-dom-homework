@@ -10,7 +10,7 @@ function delay(interval = 300) {
   });
 }
 
-export function initLikeListeners() {
+export function initLikeListeners(fetchAndRenderComments) {
   const likeButtonElements = document.querySelectorAll(".like-button");
 
   for (const likeButtonElement of likeButtonElements) {
@@ -25,7 +25,7 @@ export function initLikeListeners() {
       }
 
       comment.isLikeLoading = true;
-      renderComments();
+      renderComments(fetchAndRenderComments);
 
       delay(2000).then(function () {
         if (comment.isLiked) {
@@ -37,7 +37,7 @@ export function initLikeListeners() {
         }
 
         comment.isLikeLoading = false;
-        renderComments();
+        renderComments(fetchAndRenderComments);
       });
     });
   }
@@ -49,6 +49,10 @@ export function initCommentReplyListeners() {
 
   for (const commentElement of commentElements) {
     commentElement.addEventListener("click", function () {
+      if (!commentInputElement) {
+        return;
+      }
+
       const index = commentElement.dataset.index;
       const targetComment = comments[index];
 
@@ -60,38 +64,32 @@ export function initCommentReplyListeners() {
 export function initFormListeners(fetchAndRenderComments) {
   const formElement = document.querySelector(".add-form");
   const formLoadingElement = document.querySelector(".form-loading");
-  const nameInputElement = document.querySelector(".add-form-name");
   const commentInputElement = document.querySelector(".add-form-text");
   const addButtonElement = document.querySelector(".add-form-button");
 
+  if (!addButtonElement || !commentInputElement) {
+    return;
+  }
+
   function addComment() {
-    const trimmedName = nameInputElement.value.trim();
     const trimmedComment = commentInputElement.value.trim();
 
-    if (trimmedName === "" || trimmedComment === "") {
-      if (trimmedName === "") {
-        nameInputElement.classList.add("-error");
-        nameInputElement.style.backgroundColor = "#ffb8b8";
-      }
-      if (trimmedComment === "") {
-        commentInputElement.classList.add("-error");
-        commentInputElement.style.backgroundColor = "#ffb8b8";
-      }
+    if (trimmedComment === "") {
+      commentInputElement.classList.add("-error");
+      commentInputElement.style.backgroundColor = "#ffb8b8";
       return;
     }
 
     formElement.style.display = "none";
     formLoadingElement.style.display = "block";
 
-    postCommentApi(trimmedName, trimmedComment)
+    postCommentApi(trimmedComment)
       .then(function () {
         return fetchAndRenderComments();
       })
       .then(function () {
         formElement.style.display = "flex";
         formLoadingElement.style.display = "none";
-
-        nameInputElement.value = "";
         commentInputElement.value = "";
       })
       .catch(function (error) {
@@ -104,16 +102,11 @@ export function initFormListeners(fetchAndRenderComments) {
         formLoadingElement.style.display = "none";
 
         if (error.message === "Неверный запрос") {
-          alert("Имя и комментарий должны быть не короче 3 символов");
+          alert("Комментарий должен быть не короче 3 символов");
         } else {
           alert("Кажется, у вас сломался интернет, попробуйте позже");
         }
       });
-  }
-
-  function handleNameInput() {
-    nameInputElement.classList.remove("-error");
-    nameInputElement.style.backgroundColor = "";
   }
 
   function handleCommentInput() {
@@ -122,6 +115,5 @@ export function initFormListeners(fetchAndRenderComments) {
   }
 
   addButtonElement.addEventListener("click", addComment);
-  nameInputElement.addEventListener("input", handleNameInput);
   commentInputElement.addEventListener("input", handleCommentInput);
 }
